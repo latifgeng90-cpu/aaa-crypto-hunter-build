@@ -1,0 +1,85 @@
+
+name: Bina APK AAA CRYPTO HUNTER V3.8
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Bina APK Debug Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Ambil repositori
+        uses: actions/checkout@v4
+
+      - name: Sediakan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sediakan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Sediakan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Pasang Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Semak arkib sumber
+        run: |
+          test -f AAA_CRYPTO_HUNTER_V3_8_ANDROID_SOURCE.zip
+          unzip -t AAA_CRYPTO_HUNTER_V3_8_ANDROID_SOURCE.zip
+
+      - name: Ekstrak sumber
+        run: |
+          mkdir -p source
+          unzip -q AAA_CRYPTO_HUNTER_V3_8_ANDROID_SOURCE.zip -d source
+
+      - name: Semak projek
+        working-directory: source
+        run: npm run project:check
+
+      - name: Pasang dependencies
+        working-directory: source
+        run: npm install --no-audit --no-fund
+
+      - name: Jana projek Android
+        working-directory: source
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Bina APK Debug
+        working-directory: source
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Sahkan APK
+        working-directory: source
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" > android/app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Muat naik APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAA-CRYPTO-HUNTER-V3-8-APK-DEBUG
+          path: |
+            source/android/app/build/outputs/apk/debug/app-debug.apk
+            source/android/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
