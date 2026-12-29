@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { isEvmAddress } from './assetScanner'
+import { isEvmAddress, isBitcoinAddress, isSolanaAddress } from './assetScanner'
 
-describe('isEvmAddress', () => {
-  it('accepts a 20-byte hexadecimal EVM address', () => {
+describe('wallet address validation', () => {
+  it('accepts valid-format EVM addresses and trims whitespace', () => {
     expect(isEvmAddress('0x1234567890abcdef1234567890abcdef12345678')).toBe(true)
+    expect(isEvmAddress('  0xABCDEF1234567890ABCDEF1234567890ABCDEF12  ')).toBe(true)
   })
-
-  it('accepts uppercase hexadecimal characters', () => {
-    expect(isEvmAddress('0xABCDEF1234567890ABCDEF1234567890ABCDEF12')).toBe(true)
-  })
-
-  it('rejects an address with an invalid prefix or length', () => {
+  it('rejects malformed EVM addresses', () => {
     expect(isEvmAddress('1234567890abcdef1234567890abcdef12345678')).toBe(false)
     expect(isEvmAddress('0x1234')).toBe(false)
     expect(isEvmAddress('0x1234567890abcdef1234567890abcdef1234567z')).toBe(false)
   })
-
-  it('trims surrounding whitespace', () => {
-    expect(isEvmAddress('  0x1234567890abcdef1234567890abcdef12345678  ')).toBe(true)
+  it('accepts common Bitcoin address formats and rejects invalid strings', () => {
+    expect(isBitcoinAddress('1BoatSLRHtKNngkdXEeobR76b53LETtpyT')).toBe(true)
+    expect(isBitcoinAddress('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy')).toBe(true)
+    expect(isBitcoinAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080')).toBe(true)
+    expect(isBitcoinAddress('not-a-bitcoin-address')).toBe(false)
+  })
+  it('accepts base58-shaped Solana addresses and rejects invalid strings', () => {
+    expect(isSolanaAddress('11111111111111111111111111111111')).toBe(true)
+    expect(isSolanaAddress('0OIl-invalid-address')).toBe(false)
+    expect(isSolanaAddress('short')).toBe(false)
   })
 })
