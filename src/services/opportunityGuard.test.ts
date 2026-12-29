@@ -5,7 +5,8 @@ const safeCandidate: OpportunityCandidate = {
   id: 'test-1',
   title: 'Contoh program komuniti',
   projectName: 'Example Project',
-  officialUrl: 'https://example.org/rewards',
+  officialDomain: 'example.org',
+  officialUrl: 'https://rewards.example.org/campaign',
   sourceUrl: 'https://example.org/rewards',
   requirements: ['Semak syarat rasmi'],
   expiresAt: '2027-12-31T23:59:59Z',
@@ -36,10 +37,21 @@ describe('opportunity guard', () => {
     expect(result.status).toBe('REJECTED')
   })
 
-  it('requires official source and complete campaign details', () => {
+  it('requires an approved official domain and complete campaign details', () => {
     const result = assessOpportunity(safeCandidate)
     expect(result.status).toBe('VERIFIED_SOURCE')
     expect(result.riskScore).toBe(0)
+  })
+
+  it('rejects a lookalike domain that merely ends with the official domain text', () => {
+    const result = assessOpportunity({
+      ...safeCandidate,
+      officialUrl: 'https://example.org.attacker.test/rewards',
+      sourceUrl: 'https://example.org.attacker.test/rewards'
+    })
+    expect(result.status).toBe('NEEDS_REVIEW')
+    expect(result.accepted).toBe(false)
+    expect(result.riskScore).toBeGreaterThan(0)
   })
 
   it('rejects campaigns whose expiry date has passed', () => {
