@@ -47,6 +47,8 @@ jobs:
       - name: Sediakan GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Muat naik PWA untuk Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
         uses: actions/upload-pages-artifact@v3
