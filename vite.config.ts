@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const pagesUrl = process.env.CI_PAGES_URL
-const base = pagesUrl ? new URL(pagesUrl).pathname.replace(/\/?$/, '/') : '/'
+// Relative asset paths keep the PWA working on GitHub Pages project URLs and local hosting.
+const base = './'
 
 export default defineConfig({
   base,
