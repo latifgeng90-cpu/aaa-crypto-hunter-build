@@ -16,7 +16,7 @@ type NetworkConfig = {
   label: string
   rpc: string
   native: string
-  explorer: string
+  explorer?: string
 }
 
 const NETWORKS: Record<AssetNetwork, NetworkConfig> = {
@@ -28,8 +28,8 @@ const NETWORKS: Record<AssetNetwork, NetworkConfig> = {
   gnosis: { label: 'Gnosis Chain', rpc: 'https://gnosis-rpc.publicnode.com', native: 'xDAI', explorer: 'https://gnosis.blockscout.com' },
   scroll: { label: 'Scroll', rpc: 'https://scroll-rpc.publicnode.com', native: 'ETH', explorer: 'https://scroll.blockscout.com' },
   zksync: { label: 'zkSync Era', rpc: 'https://mainnet.era.zksync.io', native: 'ETH', explorer: 'https://zksync.blockscout.com' },
-  bsc: { label: 'BNB Smart Chain', rpc: 'https://bsc-rpc.publicnode.com', native: 'BNB', explorer: 'https://eth.blockscout.com' },
-  avalanche: { label: 'Avalanche C-Chain', rpc: 'https://avalanche-c-chain-rpc.publicnode.com', native: 'AVAX', explorer: 'https://eth.blockscout.com' }
+  bsc: { label: 'BNB Smart Chain', rpc: 'https://bsc-rpc.publicnode.com', native: 'BNB' },
+  avalanche: { label: 'Avalanche C-Chain', rpc: 'https://avalanche-c-chain-rpc.publicnode.com', native: 'AVAX' }
 }
 
 export function isEvmAddress(value: string): boolean {
@@ -125,12 +125,15 @@ export async function scanOwnedEvmAssets(address: string): Promise<{ assets: Dis
     } catch (error) {
       warnings.push(config.label + ' coin utama: ' + (error instanceof Error ? error.message : 'gagal dibaca'))
     }
-    // The indexed token API is available only on networks with a matching explorer.
-    if (network === 'bsc' || network === 'avalanche') return
-    try {
-      assets.push(...await scanExplorerTokens(network, config, wallet))
-    } catch (error) {
-      warnings.push(config.label + ' token: ' + (error instanceof Error ? error.message : 'gagal dibaca'))
+    // Never query an unrelated explorer: token indexing must match the selected chain.
+    if (!config.explorer) {
+      warnings.push(config.label + ' token: belum disambungkan kepada indeks token yang sah untuk rangkaian ini; baki coin utama sahaja diperiksa.')
+    } else {
+      try {
+        assets.push(...await scanExplorerTokens(network, config, wallet))
+      } catch (error) {
+        warnings.push(config.label + ' token: ' + (error instanceof Error ? error.message : 'gagal dibaca'))
+      }
     }
   }))
   return { assets, warnings }
