@@ -169,6 +169,61 @@ async function scanRoutescanAllEvmTokens(wallet: string): Promise<DiscoveredAsse
   return assets
 }
 
+export function isSolanaAddress(value: string): boolean {
+  const text = value.trim()
+  return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text)
+}
+
+export function isBitcoinAddress(value: string): boolean {
+  const text = value.trim()
+  return /^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(text)
+}
+
+async function scanSolanaNative(address: string): Promise<DiscoveredAsset[]> {
+  const response = await fetch('https://api.mainnet-beta.solana.com', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [address, { commitment: 'confirmed' }] })
+  })
+  if (!response.ok) throw new Error('Solana RPC HTTP ' + response.status)
+  const payload = await response.json() as { result?: { value?: number }; error?: { message?: string } }
+  if (payload.error) throw new Error(payload.error.message || 'Solana RPC gagal')
+  const lamports = payload.result?.value
+  if (typeof lamports !== 'number' || !Number.isSafeInteger(lamports) || lamports < 0) throw new Error('Respons baki SOL tidak sah')
+  if (lamports === 0) return []
+  return [{
+    network: 'solana' as AssetNetwork,
+    networkLabel: 'Solana',
+    symbol: 'SOL',
+    name: 'Solana',
+    balance: quantityToDecimal(String(lamports), 9),
+    source: 'solana-rpc'
+  }]
+}
+
+async function scanBitcoinNative(address: string): Promise<DiscoveredAsset[]> {
+  const response = await fetch('https://blockstream.info/api/address/' + encodeURIComponent(address))
+  if (!response.ok) throw new Error('Blockstream HTTP ' + response.status)
+  const payload = await response.json() as {
+    chain_stats?: { funded_txo_sum?: number; spent_txo_sum?: number }
+    mempool_stats?: { funded_txo_sum?: number; spent_txo_sum?: number }
+  }
+  const chain = payload.chain_stats ?? {}
+  const mempool = payload.mempool_stats ?? {}
+  const sats = (chain.funded_txo_sum ?? 0) - (chain.spent_txo_sum ?? 0) +
+    (mempool.funded_txo_sum ?? 0) - (mempool.spent_txo_sum ?? 0)
+  if (!Number.isSafeInteger(sats) || sats < 0) throw new Error('Respons baki BTC tidak sah')
+  if (sats === 0) return []
+  return [{
+    network: 'bitcoin' as AssetNetwork,
+    networkLabel: 'Bitcoin',
+    symbol: 'BTC',
+    name: 'Bitcoin',
+    balance: quantityToDecimal(String(sats), 8),
+    source: 'bitcoin-explorer'
+  }]
+}
+
 export async function scanOwnedEvmAssets(address: string): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
   const wallet = address.trim()
   if (!isEvmAddress(wallet) || /^0x0{40}$/i.test(wallet)) throw new Error('Masukkan alamat awam EVM milik anda yang sah.')
