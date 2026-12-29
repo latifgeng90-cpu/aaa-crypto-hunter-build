@@ -136,11 +136,13 @@ export default function App() {
       const result = await scanOwnedEvmAssets(target)
       setDiscoveredAssets(previous => {
         const key = (asset: DiscoveredAsset) => asset.network + ':' + (asset.contractAddress?.toLowerCase() ?? 'native:' + asset.symbol.toLowerCase())
-        const updated = new Map(previous.map(asset => [key(asset), asset]))
-        for (const asset of result.assets) updated.set(key(asset), asset)
-        // Keep older discoveries for chains whose RPC or explorer failed this scan.
-        const failedNetworks = new Set(result.warnings.map(warning => warning.split(' ')[0].toLowerCase()))
-        return [...updated.values()].filter(asset => !failedNetworks.has(asset.networkLabel.toLowerCase()) || result.assets.some(found => key(found) === key(asset)))
+        const updated = new Map(result.assets.map(asset => [key(asset), asset]))
+        // Keep prior balances only for chains that could not be scanned; successful scans replace their old snapshot.
+        for (const asset of previous) {
+          const networkFailed = result.warnings.some(warning => warning.startsWith(asset.networkLabel + ' '))
+          if (networkFailed && !updated.has(key(asset))) updated.set(key(asset), asset)
+        }
+        return [...updated.values()]
       })
       setAssetWarnings(result.warnings)
       setAssetScanAt(new Date().toLocaleString('ms-MY'))
