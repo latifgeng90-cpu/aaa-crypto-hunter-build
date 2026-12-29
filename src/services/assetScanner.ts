@@ -1,6 +1,6 @@
 export type AssetNetwork =
   | 'ethereum' | 'optimism' | 'base' | 'arbitrum'
-  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche' | `chain-${string}`
+  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche' | 'bitcoin' | 'solana' | `chain-${string}`
 
 export type DiscoveredAsset = {
   network: AssetNetwork
@@ -222,6 +222,28 @@ async function scanBitcoinNative(address: string): Promise<DiscoveredAsset[]> {
     balance: quantityToDecimal(String(sats), 8),
     source: 'bitcoin-explorer'
   }]
+}
+
+export async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana?: string }): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
+  const assets: DiscoveredAsset[] = []
+  const warnings: string[] = []
+  const bitcoin = addresses.bitcoin?.trim()
+  const solana = addresses.solana?.trim()
+  if (bitcoin) {
+    if (!isBitcoinAddress(bitcoin)) warnings.push('Alamat Bitcoin tidak sah.')
+    else {
+      try { assets.push(...await scanBitcoinNative(bitcoin)) }
+      catch (error) { warnings.push('Bitcoin: ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
+    }
+  }
+  if (solana) {
+    if (!isSolanaAddress(solana)) warnings.push('Alamat Solana tidak sah.')
+    else {
+      try { assets.push(...await scanSolanaNative(solana)) }
+      catch (error) { warnings.push('Solana: ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
+    }
+  }
+  return { assets, warnings }
 }
 
 export async function scanOwnedEvmAssets(address: string): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
