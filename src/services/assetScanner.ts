@@ -296,7 +296,7 @@ async function scanXrpNative(address: string): Promise<DiscoveredAsset[]> {
     throw new Error('Respons baki XRP tidak sah atau akaun belum wujud')
   }
   if (BigInt(drops) <= 0n) return []
-  return [{ network: 'xrp' as AssetNetwork, networkLabel: 'XRP Ledger', symbol: 'XRP', name: 'XRP', balance: quantityToDecimal(drops, 6), source: 'native-rpc' }]
+  return [{ network: 'xrp' as AssetNetwork, networkLabel: 'XRP Ledger', symbol: 'XRP', name: 'XRP', balance: quantityToDecimal(drops, 6), source: 'xrp-rpc' }]
 }
 \nexport async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana?: string; litecoin?: string; xrp?: string }): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
   const assets: DiscoveredAsset[] = []
