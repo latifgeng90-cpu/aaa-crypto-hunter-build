@@ -149,7 +149,7 @@ async function scanRoutescanAllEvmTokens(wallet: string): Promise<DiscoveredAsse
       const decimals = item.tokenDecimals
       const chainId = item.chainId
       const address = item.tokenAddress
-      if (!raw || !/^\\d+$/.test(raw) || BigInt(raw) <= 0n ||
+      if (!raw || !/^\d+$/.test(raw) || BigInt(raw) <= 0n ||
           !Number.isInteger(decimals) || (decimals as number) < 0 || (decimals as number) > 255 ||
           !chainId || !address || !/^0x[a-fA-F0-9]{40}$/.test(address)) continue
       const known = ROUTESCAN_CHAIN_LABELS[chainId]
