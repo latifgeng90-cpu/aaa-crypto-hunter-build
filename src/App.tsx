@@ -87,12 +87,22 @@ export default function App() {
       if (saved) setLogs(JSON.parse(saved))
       const wallet = localStorage.getItem('aaa-hunter-watch-address')
       if (wallet) { setWatchAddress(wallet); setSavedAddress(wallet) }
+      const vault = localStorage.getItem('aaa-hunter-smart-vault-v1')
+      if (vault) setDiscoveredAssets(JSON.parse(vault))
+      const scannedAt = localStorage.getItem('aaa-hunter-vault-scan-at-v1')
+      if (scannedAt) setAssetScanAt(scannedAt)
     } catch { setNotice('Storan tempatan tidak dapat dibaca.') }
     void loadPrices()
   }, [])
   useEffect(() => {
     try { localStorage.setItem('aaa-hunter-audit-v1', JSON.stringify(logs)) } catch { /* storage disabled */ }
   }, [logs])
+  useEffect(() => {
+    try { localStorage.setItem('aaa-hunter-smart-vault-v1', JSON.stringify(discoveredAssets)) } catch { setNotice('Vault tempatan tidak dapat disimpan. Pastikan ruang storan peranti mencukupi.') }
+  }, [discoveredAssets])
+  useEffect(() => {
+    if (assetScanAt) { try { localStorage.setItem('aaa-hunter-vault-scan-at-v1', assetScanAt) } catch { /* storage disabled */ } }
+  }, [assetScanAt])
   useEffect(() => {
     if (!autoRun) return
     const timer = window.setInterval(() => { void loadPrices() }, 15 * 60 * 1000)
@@ -120,7 +130,7 @@ export default function App() {
   const scanOwnedAssets = async () => {
     const target = savedAddress.trim()
     if (!target) { setNotice('Simpan alamat awam wallet milik anda di bahagian AAA Smart Wallet dahulu.'); setPage('wallet'); return }
-    setAssetScanBusy(true); setDiscoveredAssets([]); setAssetWarnings([])
+    setAssetScanBusy(true); setAssetWarnings([])
     recordActivity('Imbasan baki wallet EVM milik pengguna dimulakan.')
     try {
       const result = await scanOwnedEvmAssets(target)
