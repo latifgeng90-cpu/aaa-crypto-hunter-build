@@ -124,7 +124,7 @@ export default function App() {
     setPage('aset')
     setNotice('Imbasan dimulakan: harga awam dan aset wallet milik anda sahaja.')
     await loadPrices()
-    if (savedAddress.trim()) {
+    if (savedAddress.trim() || bitcoinAddress.trim() || solanaAddress.trim()) {
       await scanOwnedAssets()
     } else {
       setNotice('Harga dikemas kini. Untuk imbas baki aset milik anda, simpan alamat awam wallet di AAA SMART WALLET. Direktori peluang ganjaran hanya akan diaktifkan apabila sumber rasmi dapat disahkan.')
@@ -134,13 +134,15 @@ export default function App() {
 
   const scanOwnedAssets = async () => {
     const target = savedAddress.trim()
-    if (!target) { setNotice('Simpan alamat awam wallet milik anda di bahagian AAA Smart Wallet dahulu.'); setPage('wallet'); return }
+    if (!target && !bitcoinAddress.trim() && !solanaAddress.trim()) { setNotice('Simpan alamat awam wallet milik anda dahulu.'); setPage('wallet'); return }
     setAssetScanBusy(true); setAssetWarnings([])
     recordActivity('Imbasan wallet EVM, Bitcoin dan Solana milik pengguna dimulakan.')
     try {
-      const [result, other] = await Promise.all([scanOwnedEvmAssets(target), scanOwnedOtherAssets({ bitcoin: bitcoinAddress, solana: solanaAddress })])
-      result.assets.push(...other.assets)
-      result.warnings.push(...other.warnings)
+      const [evm, other] = await Promise.all([
+        target ? scanOwnedEvmAssets(target) : Promise.resolve({ assets: [] as DiscoveredAsset[], warnings: [] as string[] }),
+        scanOwnedOtherAssets({ bitcoin: bitcoinAddress, solana: solanaAddress })
+      ])
+      const result = { assets: [...evm.assets, ...other.assets], warnings: [...evm.warnings, ...other.warnings] }
       setDiscoveredAssets(previous => {
         const key = (asset: DiscoveredAsset) => asset.network + ':' + (asset.contractAddress?.toLowerCase() ?? 'native:' + asset.symbol.toLowerCase())
         const updated = new Map(result.assets.map(asset => [key(asset), asset]))
@@ -201,7 +203,7 @@ export default function App() {
           </div>
           <div className="notice notice-warn"><Gauge size={19}/><div><b>Mining: pemantauan peluang sahaja buat masa ini</b><p>Aplikasi belum menjalankan proses perlombongan atau menyertai mining pool. Mining hanya boleh ditambah mengikut algoritma, peranti dan rangkaian yang benar-benar menyokongnya. Tiada hasil atau keuntungan dijanjikan.</p></div></div>
           <div className="notice notice-warn"><Clock3 size={18}/><div><b>Imbas baki wallet sendiri dahulu</b><p>Masukkan alamat awam milik anda di AAA Smart Wallet. Pengimbas baca-sahaja akan menyemak ETH, BNB, AVAX serta USDT/USDC pada rangkaian yang disokong. Ia tidak mengakses wallet pihak lain atau membuat transaksi.</p></div></div>
-          <button className="primary-btn" onClick={() => void scanOwnedAssets()} disabled={assetScanBusy || !savedAddress}>{assetScanBusy ? 'SEDANG MENGIMBAS WALLET...' : 'IMBAS ASET WALLET SAYA'}</button>
+          <button className="primary-btn" onClick={() => void scanOwnedAssets()} disabled={assetScanBusy || (!savedAddress && !bitcoinAddress && !solanaAddress)}>{assetScanBusy ? 'SEDANG MENGIMBAS WALLET...' : 'IMBAS ASET WALLET SAYA'}</button>
           {assetScanAt && <p className="footnote">Imbasan terakhir: {assetScanAt}</p>}
           {discoveredAssets.length > 0 ? <div className="activity-list">{discoveredAssets.map((asset, index) => <div className="activity-row" key={asset.network + asset.symbol + index}><Coins size={17}/><div><b>{asset.balance} {asset.symbol} · {asset.networkLabel}</b><small>{asset.contractAddress ? 'Kontrak token rasmi: ' + asset.contractAddress : 'Baki coin rangkaian utama'} · Anggaran {money(Number(asset.balance) * (coins.find(coin => coin.symbol === asset.symbol)?.price ?? 0))}</small></div></div>)}</div> : assetScanAt && <div className="empty-state"><Coins size={22}/><b>Tiada baki positif dikesan pada aset yang disokong</b><span>Ini bukan bukti bahawa wallet tiada token lain. Pengimbas hanya menyemak aset yang disenaraikan.</span></div>}
           {assetWarnings.length > 0 && <div className="notice notice-warn"><Clock3 size={18}/><div><b>Sebahagian sumber tidak dapat dibaca</b><p>{assetWarnings.join(' · ')}</p></div></div>}
