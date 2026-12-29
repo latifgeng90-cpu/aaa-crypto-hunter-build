@@ -1,4 +1,4 @@
-name: AAA CRYPTO HUNTER V4.0 - Build & Test
+name: AAA CRYPTO HUNTER V4.0 - Build, Test & Android APK
 
 on:
   workflow_dispatch:
@@ -11,17 +11,15 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages-${{ github.event_name }}-${{ github.ref }}
+  group: build-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Ambil kod
         uses: actions/checkout@v4
@@ -29,6 +27,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Sediakan Java untuk Android
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Sediakan Android SDK
+        uses: android-actions/setup-android@v3
       - name: Pasang dependencies
         run: npm install --no-audit --no-fund
       - name: Jalankan ujian
@@ -37,24 +42,26 @@ jobs:
         run: npm run build
       - name: Sahkan output PWA
         run: test -s dist/index.html
-      - name: Simpan hasil binaan
+      - name: Simpan hasil binaan PWA
         uses: actions/upload-artifact@v4
         with:
           name: AAA-CRYPTO-HUNTER-V4.0-PWA
           path: dist/
           if-no-files-found: error
           retention-days: 14
-      - name: Sediakan GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
-        uses: actions/configure-pages@v5
+      - name: Tambah platform Android
+        run: npx cap add android
+      - name: Selaraskan projek Android
+        run: npx cap sync android
+      - name: Bina APK debug
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Sahkan APK
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Simpan APK Android
+        uses: actions/upload-artifact@v4
         with:
-          enablement: true
-      - name: Muat naik PWA untuk Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/
-      - name: Terbitkan PWA
-        if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: AAA-CRYPTO-HUNTER-V4.0-ANDROID-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
