@@ -134,9 +134,18 @@ export default function App() {
     recordActivity('Imbasan baki wallet EVM milik pengguna dimulakan.')
     try {
       const result = await scanOwnedEvmAssets(target)
-      setDiscoveredAssets(result.assets); setAssetWarnings(result.warnings)
+      setDiscoveredAssets(previous => {
+        const key = (asset: DiscoveredAsset) => asset.network + ':' + (asset.contractAddress?.toLowerCase() ?? 'native:' + asset.symbol.toLowerCase())
+        const updated = new Map(previous.map(asset => [key(asset), asset]))
+        for (const asset of result.assets) updated.set(key(asset), asset)
+        // Keep older discoveries for chains whose RPC or explorer failed this scan.
+        const failedNetworks = new Set(result.warnings.map(warning => warning.split(' ')[0].toLowerCase()))
+        const labels = new Map([['ethereum','ethereum'],['optimism','optimism'],['base','base'],['arbitrum','arbitrum'],['polygon','polygon'],['gnosis','gnosis'],['scroll','scroll'],['zksync','zksync'],['bsc','bnb'],['avalanche','avalanche']])
+        return [...updated.values()].filter(asset => !failedNetworks.has(asset.networkLabel.toLowerCase()) || result.assets.some(found => key(found) === key(asset)))
+      })
+      setAssetWarnings(result.warnings)
       setAssetScanAt(new Date().toLocaleString('ms-MY'))
-      recordActivity('Imbasan wallet selesai: ' + result.assets.length + ' baki aset positif ditemui.')
+      recordActivity('Imbasan wallet selesai: ' + result.assets.length + ' baki aset positif ditemui; rekod lama dikekalkan jika sumber rangkaian gagal.')
     } catch (error) {
       setAssetWarnings([error instanceof Error ? error.message : 'Imbasan gagal.'])
       recordActivity('Imbasan wallet gagal.')
