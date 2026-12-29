@@ -72,7 +72,7 @@ export function formatTokenUnits(value: bigint, decimals = 6): string {
   return fraction ? whole.toString() + '.' + fraction : whole.toString()
 }
 
-async function ensureTokenNetwork(p: Provider, network: EvmNetwork) {
+async function ensureTokenNetwork(p: Eip1193Provider, network: EvmNetwork) {
   const current = await p.request({ method: 'eth_chainId' })
   if (Number(BigInt(String(current))) !== network.chainId) {
     await p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x' + network.chainId.toString(16) }] })
@@ -192,7 +192,6 @@ export async function readWalletTokenBalances(networkId: string, account: string
       method: 'eth_call',
       params: [{ to: token.contract, data: callData('70a08231', paddedAddress(account)) }, 'latest']
     }), 'baki ' + token.symbol)
-    const base = 10n ** BigInt(token.decimals)
     return { symbol: token.symbol, amount: formatTokenUnits(raw, token.decimals), raw, contract: token.contract }
   }))
   return balances
