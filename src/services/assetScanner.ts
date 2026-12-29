@@ -1,6 +1,6 @@
 export type AssetNetwork =
   | 'ethereum' | 'optimism' | 'base' | 'arbitrum'
-  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche' | 'bitcoin' | 'solana' | `chain-${string}`
+  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche' | 'bitcoin' | 'solana' | 'litecoin' | 'xrp' | `chain-${string}`
 
 export type DiscoveredAsset = {
   network: AssetNetwork
@@ -9,7 +9,7 @@ export type DiscoveredAsset = {
   name: string
   contractAddress?: string
   balance: string
-  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index' | 'bitcoin-explorer' | 'solana-rpc'
+  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index' | 'bitcoin-explorer' | 'solana-rpc' | 'litecoin-explorer'
 }
 
 type NetworkConfig = {
@@ -19,7 +19,7 @@ type NetworkConfig = {
   explorer?: string
 }
 
-const NETWORKS: Record<Exclude<AssetNetwork, 'bitcoin' | 'solana' | `chain-${string}`>, NetworkConfig> = {
+const NETWORKS: Record<Exclude<AssetNetwork, 'bitcoin' | 'solana' | 'litecoin' | 'xrp' | `chain-${string}`>, NetworkConfig> = {
   ethereum: { label: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', native: 'ETH', explorer: 'https://eth.blockscout.com' },
   optimism: { label: 'Optimism', rpc: 'https://optimism-rpc.publicnode.com', native: 'ETH', explorer: 'https://optimism.blockscout.com' },
   base: { label: 'Base', rpc: 'https://base-rpc.publicnode.com', native: 'ETH', explorer: 'https://base.blockscout.com' },
