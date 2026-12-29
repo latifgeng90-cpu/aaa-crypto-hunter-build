@@ -1,4 +1,6 @@
-export type AssetNetwork = 'ethereum' | 'bsc' | 'avalanche'
+export type AssetNetwork =
+  | 'ethereum' | 'optimism' | 'base' | 'arbitrum'
+  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche'
 
 export type DiscoveredAsset = {
   network: AssetNetwork
@@ -7,22 +9,28 @@ export type DiscoveredAsset = {
   name: string
   contractAddress?: string
   balance: string
-  source: 'native-rpc' | 'erc20-rpc'
+  source: 'native-rpc' | 'explorer-token-index'
 }
 
-const NETWORKS: Record<AssetNetwork, { label: string; rpc: string; native: string }> = {
-  ethereum: { label: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', native: 'ETH' },
-  bsc: { label: 'BNB Smart Chain', rpc: 'https://bsc-rpc.publicnode.com', native: 'BNB' },
-  avalanche: { label: 'Avalanche C-Chain', rpc: 'https://avalanche-c-chain-rpc.publicnode.com', native: 'AVAX' }
+type NetworkConfig = {
+  label: string
+  rpc: string
+  native: string
+  explorer: string
 }
 
-const TOKENS = [
-  { network: 'ethereum' as const, symbol: 'USDT', name: 'Tether USD', address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6 },
-  { network: 'ethereum' as const, symbol: 'USDC', name: 'USD Coin', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 },
-  { network: 'avalanche' as const, symbol: 'USDT', name: 'Tether USD', address: '0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7', decimals: 6 },
-  { network: 'avalanche' as const, symbol: 'USDC', name: 'USD Coin', address: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E', decimals: 6 },
-  { network: 'bsc' as const, symbol: 'USDT', name: 'Tether USD', address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 }
-]
+const NETWORKS: Record<AssetNetwork, NetworkConfig> = {
+  ethereum: { label: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', native: 'ETH', explorer: 'https://eth.blockscout.com' },
+  optimism: { label: 'Optimism', rpc: 'https://optimism-rpc.publicnode.com', native: 'ETH', explorer: 'https://optimism.blockscout.com' },
+  base: { label: 'Base', rpc: 'https://base-rpc.publicnode.com', native: 'ETH', explorer: 'https://base.blockscout.com' },
+  arbitrum: { label: 'Arbitrum One', rpc: 'https://arbitrum-one-rpc.publicnode.com', native: 'ETH', explorer: 'https://arbitrum.blockscout.com' },
+  polygon: { label: 'Polygon PoS', rpc: 'https://polygon-bor-rpc.publicnode.com', native: 'POL', explorer: 'https://polygon.blockscout.com' },
+  gnosis: { label: 'Gnosis Chain', rpc: 'https://gnosis-rpc.publicnode.com', native: 'xDAI', explorer: 'https://gnosis.blockscout.com' },
+  scroll: { label: 'Scroll', rpc: 'https://scroll-rpc.publicnode.com', native: 'ETH', explorer: 'https://scroll.blockscout.com' },
+  zksync: { label: 'zkSync Era', rpc: 'https://mainnet.era.zksync.io', native: 'ETH', explorer: 'https://zksync.blockscout.com' },
+  bsc: { label: 'BNB Smart Chain', rpc: 'https://bsc-rpc.publicnode.com', native: 'BNB', explorer: 'https://eth.blockscout.com' },
+  avalanche: { label: 'Avalanche C-Chain', rpc: 'https://avalanche-c-chain-rpc.publicnode.com', native: 'AVAX', explorer: 'https://eth.blockscout.com' }
+}
 
 export function isEvmAddress(value: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(value.trim())
@@ -49,26 +57,81 @@ async function rpc(rpcUrl: string, method: string, params: unknown[]): Promise<s
   return payload.result
 }
 
+type ExplorerToken = {
+  value?: string
+  token?: {
+    address_hash?: string
+    decimals?: string | null
+    symbol?: string | null
+    name?: string | null
+    type?: string
+  }
+}
+type ExplorerTokenPage = { items?: ExplorerToken[]; next_page_params?: Record<string, string | number | null> | null }
+
+async function scanExplorerTokens(
+  network: AssetNetwork,
+  config: NetworkConfig,
+  wallet: string
+): Promise<DiscoveredAsset[]> {
+  const assets: DiscoveredAsset[] = []
+  let next: Record<string, string | number | null> | null = null
+  // Bound requests per chain; avoid unbounded pagination on mobile data.
+  for (let page = 0; page < 5; page++) {
+    const url = new URL(config.explorer + '/api/v2/addresses/' + wallet + '/tokens')
+    url.searchParams.set('type', 'ERC-20')
+    if (next) {
+      for (const [key, value] of Object.entries(next)) {
+        if (value !== null && value !== undefined) url.searchParams.set(key, String(value))
+      }
+    }
+    const response = await fetch(url.toString(), { headers: { accept: 'application/json' } })
+    if (!response.ok) throw new Error('Indeks token ' + response.status)
+    const payload = await response.json() as ExplorerTokenPage
+    for (const item of payload.items ?? []) {
+      const token = item.token
+      const decimals = Number(token?.decimals)
+      const raw = item.value
+      if (!token || !raw || !/^\\d+$/.test(raw) || !Number.isInteger(decimals) || decimals < 0 || decimals > 255) continue
+      if (BigInt(raw) <= 0n) continue
+      assets.push({
+        network,
+        networkLabel: config.label,
+        symbol: (token.symbol || 'TOKEN').trim().slice(0, 24),
+        name: (token.name || 'Token tidak bernama').trim().slice(0, 80),
+        contractAddress: token.address_hash,
+        balance: quantityToDecimal(raw, decimals),
+        source: 'explorer-token-index'
+      })
+    }
+    next = payload.next_page_params ?? null
+    if (!next || !payload.items?.length) break
+  }
+  return assets
+}
+
 export async function scanOwnedEvmAssets(address: string): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
   const wallet = address.trim()
   if (!isEvmAddress(wallet) || /^0x0{40}$/i.test(wallet)) throw new Error('Masukkan alamat awam EVM milik anda yang sah.')
   const assets: DiscoveredAsset[] = []
   const warnings: string[] = []
-  await Promise.all((Object.entries(NETWORKS) as [AssetNetwork, typeof NETWORKS[AssetNetwork]][]).map(async ([network, config]) => {
+  await Promise.all((Object.entries(NETWORKS) as [AssetNetwork, NetworkConfig][]).map(async ([network, config]) => {
     try {
       const balance = await rpc(config.rpc, 'eth_getBalance', [wallet, 'latest'])
-      const amount = quantityToDecimal(balance, 18)
-      if (BigInt(balance) > 0n) assets.push({ network, networkLabel: config.label, symbol: config.native, name: config.native, balance: amount, source: 'native-rpc' })
-    } catch (error) { warnings.push(config.label + ': ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
-  }))
-  await Promise.all(TOKENS.map(async token => {
+      if (BigInt(balance) > 0n) assets.push({
+        network, networkLabel: config.label, symbol: config.native, name: config.native,
+        balance: quantityToDecimal(balance, 18), source: 'native-rpc'
+      })
+    } catch (error) {
+      warnings.push(config.label + ' coin utama: ' + (error instanceof Error ? error.message : 'gagal dibaca'))
+    }
+    // The indexed token API is available only on networks with a matching explorer.
+    if (network === 'bsc' || network === 'avalanche') return
     try {
-      const config = NETWORKS[token.network]
-      const data = '0x70a08231' + wallet.slice(2).toLowerCase().padStart(64, '0')
-      const raw = await rpc(config.rpc, 'eth_call', [{ to: token.address, data }, 'latest'])
-      const amount = quantityToDecimal(raw, token.decimals)
-      if (BigInt(raw) > 0n) assets.push({ network: token.network, networkLabel: config.label, symbol: token.symbol, name: token.name, contractAddress: token.address, balance: amount, source: 'erc20-rpc' })
-    } catch (error) { warnings.push(token.network + ' ' + token.symbol + ': ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
+      assets.push(...await scanExplorerTokens(network, config, wallet))
+    } catch (error) {
+      warnings.push(config.label + ' token: ' + (error instanceof Error ? error.message : 'gagal dibaca'))
+    }
   }))
   return { assets, warnings }
 }
