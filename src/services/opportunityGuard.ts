@@ -23,8 +23,8 @@ export type OpportunityAssessment = {
 }
 
 function hostMatchesDomain(hostname: string, domain: string): boolean {
-  const normalizedHost = hostname.toLowerCase().replace(/\\.$/, '')
-  const normalizedDomain = domain.toLowerCase().replace(/^\\.+|\\.$/g, '')
+  const normalizedHost = hostname.toLowerCase().replace(/\.$/, '')
+  const normalizedDomain = domain.toLowerCase().replace(/^\.+|\.$/g, '')
   return Boolean(normalizedDomain) &&
     (normalizedHost === normalizedDomain || normalizedHost.endsWith('.' + normalizedDomain))
 }
