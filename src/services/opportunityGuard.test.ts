@@ -60,6 +60,17 @@ describe('opportunity guard', () => {
     expect(result.accepted).toBe(false)
   })
 
+  it('normalizes valid trailing DNS dots without accepting lookalike domains', () => {
+    const result = assessOpportunity({
+      ...safeCandidate,
+      officialDomain: 'example.org.',
+      officialUrl: 'https://rewards.example.org./campaign',
+      sourceUrl: 'https://example.org./rewards'
+    })
+    expect(result.status).toBe('VERIFIED_SOURCE')
+    expect(result.accepted).toBe(true)
+  })
+
   it('flags non-HTTPS and mismatched domains for review', () => {
     const result = assessOpportunity({ ...safeCandidate, officialUrl: 'http://example.org/rewards', sourceUrl: 'https://fake.example.net' })
     expect(result.status).toBe('NEEDS_REVIEW')
