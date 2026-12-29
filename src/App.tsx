@@ -140,7 +140,7 @@ export default function App() {
         const updated = new Map(result.assets.map(asset => [key(asset), asset]))
         // Keep prior balances only for chains that could not be scanned; successful scans replace their old snapshot.
         for (const asset of previous) {
-          const networkFailed = result.warnings.some(warning => warning.startsWith(asset.networkLabel + ' '))
+          const networkFailed = result.warnings.some(warning => warning.startsWith(asset.networkLabel + ' ')) || (asset.network.startsWith('chain-') && result.warnings.some(warning => warning.startsWith('Routescan multi-chain token index:')))
           if (networkFailed && !updated.has(key(asset))) updated.set(key(asset), asset)
         }
         return [...updated.values()]
