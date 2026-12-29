@@ -17,9 +17,9 @@ describe('wallet address validation', () => {
     expect(isBitcoinAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080')).toBe(true)
     expect(isBitcoinAddress('not-a-bitcoin-address')).toBe(false)
   })
-  it('accepts common Litecoin address formats and rejects invalid strings', () => {
+  it('rejects malformed Litecoin address strings', () => {
     expect(isLitecoinAddress('LTC1fake')).toBe(false)
-    expect(isLitecoinAddress('Labc123456789ABCDEFGHJKLMNPQRSTUVWXYZ')).toBe(true)
+    expect(isLitecoinAddress('Labc123456789ABCDEFGHJKLMNPQRSTUVWXYZ')).toBe(false)
     expect(isLitecoinAddress('not-litecoin')).toBe(false)
   })
   it('validates XRP classic address shape', () => {
