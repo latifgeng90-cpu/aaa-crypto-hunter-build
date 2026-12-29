@@ -1,6 +1,6 @@
 export type AssetNetwork =
   | 'ethereum' | 'optimism' | 'base' | 'arbitrum'
-  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche'
+  | 'polygon' | 'gnosis' | 'scroll' | 'zksync' | 'bsc' | 'avalanche' | `chain-${string}`
 
 export type DiscoveredAsset = {
   network: AssetNetwork
@@ -9,7 +9,7 @@ export type DiscoveredAsset = {
   name: string
   contractAddress?: string
   balance: string
-  source: 'native-rpc' | 'explorer-token-index'
+  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index'
 }
 
 type NetworkConfig = {
@@ -110,11 +110,75 @@ async function scanExplorerTokens(
   return assets
 }
 
+type RoutescanHolding = {
+  chainId?: string
+  tokenAddress?: string
+  tokenName?: string
+  tokenSymbol?: string
+  tokenDecimals?: number
+  tokenQuantity?: string
+}
+type RoutescanHoldingsPage = { items?: RoutescanHolding[]; link?: { next?: string } }
+
+const ROUTESCAN_CHAIN_LABELS: Record<string, { network: AssetNetwork; label: string }> = {
+  '1': { network: 'ethereum', label: 'Ethereum' },
+  '10': { network: 'optimism', label: 'Optimism' },
+  '56': { network: 'bsc', label: 'BNB Smart Chain' },
+  '100': { network: 'gnosis', label: 'Gnosis Chain' },
+  '137': { network: 'polygon', label: 'Polygon PoS' },
+  '324': { network: 'zksync', label: 'zkSync Era' },
+  '8453': { network: 'base', label: 'Base' },
+  '42161': { network: 'arbitrum', label: 'Arbitrum One' },
+  '43114': { network: 'avalanche', label: 'Avalanche C-Chain' },
+  '534352': { network: 'scroll', label: 'Scroll' }
+}
+
+async function scanRoutescanAllEvmTokens(wallet: string): Promise<DiscoveredAsset[]> {
+  const assets: DiscoveredAsset[] = []
+  let next: string | undefined
+  // Routescan's documented "all" endpoint searches every EVM chain it indexes.
+  for (let page = 0; page < 5; page++) {
+    const url = new URL('https://api.routescan.io/v2/network/mainnet/evm/all/address/' + wallet + '/erc20-holdings')
+    url.searchParams.set('limit', '100')
+    if (next) url.searchParams.set('next', next)
+    const response = await fetch(url.toString(), { headers: { accept: 'application/json' } })
+    if (!response.ok) throw new Error('Routescan HTTP ' + response.status)
+    const payload = await response.json() as RoutescanHoldingsPage
+    for (const item of payload.items ?? []) {
+      const raw = item.tokenQuantity
+      const decimals = item.tokenDecimals
+      const chainId = item.chainId
+      const address = item.tokenAddress
+      if (!raw || !/^\\d+$/.test(raw) || BigInt(raw) <= 0n ||
+          !Number.isInteger(decimals) || (decimals as number) < 0 || (decimals as number) > 255 ||
+          !chainId || !address || !/^0x[a-fA-F0-9]{40}$/.test(address)) continue
+      const known = ROUTESCAN_CHAIN_LABELS[chainId]
+      assets.push({
+        network: known?.network ?? (`chain-${chainId}` as AssetNetwork),
+        networkLabel: known?.label ?? `EVM Chain ${chainId}`,
+        symbol: (item.tokenSymbol || 'TOKEN').trim().slice(0, 24),
+        name: (item.tokenName || 'Token tidak bernama').trim().slice(0, 80),
+        contractAddress: address,
+        balance: quantityToDecimal(raw, decimals as number),
+        source: 'routescan-index'
+      })
+    }
+    next = payload.link?.next
+    if (!next || !payload.items?.length) break
+  }
+  return assets
+}
+
 export async function scanOwnedEvmAssets(address: string): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
   const wallet = address.trim()
   if (!isEvmAddress(wallet) || /^0x0{40}$/i.test(wallet)) throw new Error('Masukkan alamat awam EVM milik anda yang sah.')
   const assets: DiscoveredAsset[] = []
   const warnings: string[] = []
+  try {
+    assets.push(...await scanRoutescanAllEvmTokens(wallet))
+  } catch (error) {
+    warnings.push('Routescan multi-chain token index: ' + (error instanceof Error ? error.message : 'gagal dibaca'))
+  }
   await Promise.all((Object.entries(NETWORKS) as [AssetNetwork, NetworkConfig][]).map(async ([network, config]) => {
     try {
       const balance = await rpc(config.rpc, 'eth_getBalance', [wallet, 'latest'])
