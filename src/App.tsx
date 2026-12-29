@@ -168,6 +168,11 @@ export default function App() {
             <li><CheckCircle2 size={16}/>Jangan menyapu, memindah atau menuntut aset dari alamat pihak lain.</li>
             <li><CheckCircle2 size={16}/>Setiap tuntutan dan tandatangan transaksi memerlukan kelulusan manual.</li>
           </ul>
+          <div className="panel-subhead"><h4>Semua kategori carian AAA CRYPTO HUNTER</h4></div>
+          <div className="opportunity-types">
+            {['Coin tersesat milik sendiri','Aset tertinggal dalam wallet sendiri','Token / airdrop belum dituntut','Ganjaran staking','Bounty dan ganjaran rasmi','Fork dan token baharu','Refund / pemulangan aset','Dust dan baki kecil','Program pemulihan rasmi','Peluang mining'].map(x => <div className="type-card" key={x}><Coins size={20}/><b>{x}</b><small>{x === 'Peluang mining' ? 'Pengesanan peluang; mining telefon tidak dijalankan oleh aplikasi' : 'Perlu semakan hak milik, kelayakan dan sumber rasmi'}</small></div>)}
+          </div>
+          <div className="notice notice-warn"><Gauge size={19}/><div><b>Mining: pemantauan peluang sahaja buat masa ini</b><p>Aplikasi belum menjalankan proses perlombongan atau menyertai mining pool. Mining hanya boleh ditambah mengikut algoritma, peranti dan rangkaian yang benar-benar menyokongnya. Tiada hasil atau keuntungan dijanjikan.</p></div></div>
           <div className="notice notice-warn"><Clock3 size={18}/><div><b>Imbas baki wallet sendiri dahulu</b><p>Masukkan alamat awam milik anda di AAA Smart Wallet. Pengimbas baca-sahaja akan menyemak ETH, BNB, AVAX serta USDT/USDC pada rangkaian yang disokong. Ia tidak mengakses wallet pihak lain atau membuat transaksi.</p></div></div>
           <button className="primary-btn" onClick={() => void scanOwnedAssets()} disabled={assetScanBusy || !savedAddress}>{assetScanBusy ? 'SEDANG MENGIMBAS WALLET...' : 'IMBAS ASET WALLET SAYA'}</button>
           {assetScanAt && <p className="footnote">Imbasan terakhir: {assetScanAt}</p>}
