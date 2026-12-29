@@ -92,7 +92,7 @@ async function scanExplorerTokens(
       const token = item.token
       const decimals = Number(token?.decimals)
       const raw = item.value
-      if (!token || !raw || !/^\\d+$/.test(raw) || !Number.isInteger(decimals) || decimals < 0 || decimals > 255) continue
+      if (!token || !raw || !/^\d+$/.test(raw) || !Number.isInteger(decimals) || decimals < 0 || decimals > 255) continue
       if (BigInt(raw) <= 0n) continue
       assets.push({
         network,
