@@ -9,7 +9,7 @@ export type DiscoveredAsset = {
   name: string
   contractAddress?: string
   balance: string
-  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index'
+  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index' | 'bitcoin-explorer' | 'solana-rpc'
 }
 
 type NetworkConfig = {
