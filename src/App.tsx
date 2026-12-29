@@ -101,9 +101,16 @@ export default function App() {
   const filteredCoins = useMemo(() => coins.filter(c => `${c.symbol} ${c.name}`.toLowerCase().includes(searchText.toLowerCase())), [coins, searchText])
 
   const startScan = async () => {
-    recordActivity('Pengguna memulakan imbasan carian dan harga.')
+    recordActivity('Pengguna memulakan MULA CARI & KUMPUL.')
+    setPage('aset')
+    setNotice('Imbasan dimulakan: harga awam dan aset wallet milik anda sahaja.')
     await loadPrices()
-    setPage('scanner')
+    if (savedAddress.trim()) {
+      await scanOwnedAssets()
+    } else {
+      setNotice('Harga dikemas kini. Untuk imbas baki aset milik anda, simpan alamat awam wallet di AAA SMART WALLET. Direktori peluang ganjaran hanya akan diaktifkan apabila sumber rasmi dapat disahkan.')
+      recordActivity('Imbasan peluang ganjaran ditangguhkan: wallet belum disediakan dan direktori sumber rasmi belum diluluskan.')
+    }
   }
 
   const scanOwnedAssets = async () => {
