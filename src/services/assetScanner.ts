@@ -262,11 +262,47 @@ async function scanSolanaTokens(address: string): Promise<DiscoveredAsset[]> {
   }]
 }
 
-export async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana?: string }): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
+
+export function isLitecoinAddress(value: string): boolean {
+  return /^[LM3][a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(value.trim()) || /^ltc1[ac-hj-np-z02-9]{11,71}$/.test(value.trim())
+}
+
+export function isXrpAddress(value: string): boolean {
+  return /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(value.trim())
+}
+
+async function scanLitecoinNative(address: string): Promise<DiscoveredAsset[]> {
+  const response = await fetch('https://api.blockcypher.com/v1/ltc/main/addrs/' + encodeURIComponent(address) + '/balance')
+  if (!response.ok) throw new Error('Litecoin explorer HTTP ' + response.status)
+  const payload = await response.json() as { final_balance?: number; balance?: number }
+  const litoshis = payload.final_balance ?? payload.balance
+  if (!Number.isSafeInteger(litoshis) || (litoshis as number) < 0) throw new Error('Respons baki LTC tidak sah')
+  if (litoshis === 0) return []
+  return [{ network: 'litecoin' as AssetNetwork, networkLabel: 'Litecoin', symbol: 'LTC', name: 'Litecoin', balance: quantityToDecimal(String(litoshis), 8), source: 'bitcoin-explorer' }]
+}
+
+async function scanXrpNative(address: string): Promise<DiscoveredAsset[]> {
+  const response = await fetch('https://xrplcluster.com/', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ method: 'account_info', params: [{ account: address, ledger_index: 'validated' }] })
+  })
+  if (!response.ok) throw new Error('XRPL RPC HTTP ' + response.status)
+  const payload = await response.json() as { result?: { account_data?: { Balance?: string } }; error?: string }
+  if (payload.error) throw new Error(payload.error)
+  const drops = payload.result?.account_data?.Balance
+  if (typeof drops !== 'string' || !/^\\d+$/.test(drops)) {
+    if ((payload as { result?: { error?: string } }).result?.error === 'actNotFound') return []
+    throw new Error('Respons baki XRP tidak sah atau akaun belum wujud')
+  }
+  if (BigInt(drops) <= 0n) return []
+  return [{ network: 'xrp' as AssetNetwork, networkLabel: 'XRP Ledger', symbol: 'XRP', name: 'XRP', balance: quantityToDecimal(drops, 6), source: 'native-rpc' }]
+}
+\nexport async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana?: string; litecoin?: string; xrp?: string }): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
   const assets: DiscoveredAsset[] = []
   const warnings: string[] = []
   const bitcoin = addresses.bitcoin?.trim()
-  const solana = addresses.solana?.trim()
+  const solana = addresses.solana?.trim()\n  const litecoin = addresses.litecoin?.trim()\n  const xrp = addresses.xrp?.trim()
   if (bitcoin) {
     if (!isBitcoinAddress(bitcoin)) warnings.push('Alamat Bitcoin tidak sah.')
     else {
