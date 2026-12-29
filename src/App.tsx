@@ -140,7 +140,6 @@ export default function App() {
         for (const asset of result.assets) updated.set(key(asset), asset)
         // Keep older discoveries for chains whose RPC or explorer failed this scan.
         const failedNetworks = new Set(result.warnings.map(warning => warning.split(' ')[0].toLowerCase()))
-        const labels = new Map([['ethereum','ethereum'],['optimism','optimism'],['base','base'],['arbitrum','arbitrum'],['polygon','polygon'],['gnosis','gnosis'],['scroll','scroll'],['zksync','zksync'],['bsc','bnb'],['avalanche','avalanche']])
         return [...updated.values()].filter(asset => !failedNetworks.has(asset.networkLabel.toLowerCase()) || result.assets.some(found => key(found) === key(asset)))
       })
       setAssetWarnings(result.warnings)
