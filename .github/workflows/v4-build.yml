@@ -6,9 +6,17 @@ on:
     branches:
       - v4.0-gitlab-migration
   pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   validate-and-build:
@@ -21,7 +29,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Pasang dependencies
         run: npm install --no-audit --no-fund
       - name: Jalankan ujian
@@ -37,3 +44,15 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+      - name: Sediakan GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
+        uses: actions/configure-pages@v5
+      - name: Muat naik PWA untuk Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+      - name: Terbitkan PWA
+        if: github.event_name == 'push' && github.ref == 'refs/heads/v4.0-gitlab-migration'
+        id: deployment
+        uses: actions/deploy-pages@v4
