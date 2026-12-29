@@ -2,6 +2,7 @@ export type OpportunityCandidate = {
   id: string
   title: string
   projectName: string
+  officialDomain: string
   officialUrl: string
   sourceUrl: string
   requirements: string[]
@@ -21,6 +22,13 @@ export type OpportunityAssessment = {
   reasons: string[]
 }
 
+function hostMatchesDomain(hostname: string, domain: string): boolean {
+  const normalizedHost = hostname.toLowerCase().replace(/\\.$/, '')
+  const normalizedDomain = domain.toLowerCase().replace(/^\\.+|\\.$/g, '')
+  return Boolean(normalizedDomain) &&
+    (normalizedHost === normalizedDomain || normalizedHost.endsWith('.' + normalizedDomain))
+}
+
 /**
  * Guardrail only: this does not prove that a reward exists or that a wallet is eligible.
  * A human must verify the campaign and its terms on the project's official domain.
@@ -28,20 +36,32 @@ export type OpportunityAssessment = {
 export function assessOpportunity(candidate: OpportunityCandidate): OpportunityAssessment {
   const reasons: string[] = []
   let risk = 0
-  let hostname = ''
 
   try {
-    const url = new URL(candidate.officialUrl)
+    const official = new URL(candidate.officialUrl)
     const source = new URL(candidate.sourceUrl)
-    if (url.protocol !== 'https:' || source.protocol !== 'https:') {
+    const domain = candidate.officialDomain.trim()
+
+    if (official.protocol !== 'https:' || source.protocol !== 'https:') {
       reasons.push('Pautan bukan HTTPS.')
       risk += 35
     }
-    hostname = url.hostname.toLowerCase()
-    if (source.hostname.toLowerCase() !== hostname &&
-        !source.hostname.toLowerCase().endsWith('.' + hostname)) {
-      reasons.push('Domain sumber tidak sepadan dengan domain rasmi projek.')
+    if (!domain || domain.includes('/') || domain.includes(':') || domain.includes('@')) {
+      reasons.push('Domain rasmi belum dinyatakan dengan betul.')
       risk += 35
+    } else {
+      if (!hostMatchesDomain(official.hostname, domain)) {
+        reasons.push('URL kempen tidak berada pada domain rasmi yang diluluskan.')
+        risk += 40
+      }
+      if (!hostMatchesDomain(source.hostname, domain)) {
+        reasons.push('Domain sumber tidak sepadan dengan domain rasmi projek.')
+        risk += 40
+      }
+    }
+    if (official.username || official.password || source.username || source.password) {
+      reasons.push('URL mengandungi maklumat log masuk yang tidak dibenarkan.')
+      risk += 50
     }
   } catch {
     reasons.push('URL rasmi atau URL sumber tidak sah.')
@@ -97,6 +117,6 @@ export function assessOpportunity(candidate: OpportunityCandidate): OpportunityA
     accepted: verified,
     status: rejected ? 'REJECTED' : verified ? 'VERIFIED_SOURCE' : 'NEEDS_REVIEW',
     riskScore: risk,
-    reasons: reasons.length ? reasons : ['Semakan asas lulus; kelayakan sebenar masih perlu disahkan oleh pengguna.']
+    reasons: reasons.length ? reasons : ['Semakan domain dan risiko asas lulus; kelayakan sebenar masih perlu disahkan oleh pengguna.']
   }
 }
