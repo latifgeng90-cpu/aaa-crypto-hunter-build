@@ -225,7 +225,7 @@ async function scanSolanaTokens(address: string): Promise<DiscoveredAsset[]> {
     const info = row.account?.data?.parsed?.info
     const amount = info?.tokenAmount
     const mint = info?.mint
-    if (!mint || !amount || !/^\\d+$/.test(amount.amount ?? '') || !Number.isInteger(amount.decimals) || (amount.decimals as number) < 0 || (amount.decimals as number) > 18) continue
+    if (!mint || !amount || !/^\d+$/.test(amount.amount ?? '') || !Number.isInteger(amount.decimals) || (amount.decimals as number) < 0 || (amount.decimals as number) > 18) continue
     if (BigInt(amount.amount) <= 0n) continue
     assets.push({
       network: 'solana',
@@ -239,7 +239,8 @@ async function scanSolanaTokens(address: string): Promise<DiscoveredAsset[]> {
   }
   return assets
 }
-\nasync function scanBitcoinNative(address: string): Promise<DiscoveredAsset[]> {
+
+async function scanBitcoinNative(address: string): Promise<DiscoveredAsset[]> {
   const response = await fetch('https://blockstream.info/api/address/' + encodeURIComponent(address))
   if (!response.ok) throw new Error('Blockstream HTTP ' + response.status)
   const payload = await response.json() as {
@@ -291,14 +292,15 @@ async function scanXrpNative(address: string): Promise<DiscoveredAsset[]> {
   const payload = await response.json() as { result?: { account_data?: { Balance?: string } }; error?: string }
   if (payload.error) throw new Error(payload.error)
   const drops = payload.result?.account_data?.Balance
-  if (typeof drops !== 'string' || !/^\\d+$/.test(drops)) {
+  if (typeof drops !== 'string' || !/^\d+$/.test(drops)) {
     if ((payload as { result?: { error?: string } }).result?.error === 'actNotFound') return []
     throw new Error('Respons baki XRP tidak sah atau akaun belum wujud')
   }
   if (BigInt(drops) <= 0n) return []
   return [{ network: 'xrp' as AssetNetwork, networkLabel: 'XRP Ledger', symbol: 'XRP', name: 'XRP', balance: quantityToDecimal(drops, 6), source: 'xrp-rpc' }]
 }
-\nexport async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana?: string; litecoin?: string; xrp?: string }): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
+
+export async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana?: string; litecoin?: string; xrp?: string }): Promise<{ assets: DiscoveredAsset[]; warnings: string[] }> {
   const assets: DiscoveredAsset[] = []
   const warnings: string[] = []
   const bitcoin = addresses.bitcoin?.trim()
