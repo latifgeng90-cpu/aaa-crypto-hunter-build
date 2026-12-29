@@ -9,7 +9,7 @@ export type DiscoveredAsset = {
   name: string
   contractAddress?: string
   balance: string
-  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index' | 'bitcoin-explorer' | 'solana-rpc' | 'litecoin-explorer'
+  source: 'native-rpc' | 'explorer-token-index' | 'routescan-index' | 'bitcoin-explorer' | 'solana-rpc' | 'litecoin-explorer' | 'xrp-rpc'
 }
 
 type NetworkConfig = {
@@ -278,7 +278,7 @@ async function scanLitecoinNative(address: string): Promise<DiscoveredAsset[]> {
   const litoshis = payload.final_balance ?? payload.balance
   if (!Number.isSafeInteger(litoshis) || (litoshis as number) < 0) throw new Error('Respons baki LTC tidak sah')
   if (litoshis === 0) return []
-  return [{ network: 'litecoin' as AssetNetwork, networkLabel: 'Litecoin', symbol: 'LTC', name: 'Litecoin', balance: quantityToDecimal(String(litoshis), 8), source: 'bitcoin-explorer' }]
+  return [{ network: 'litecoin' as AssetNetwork, networkLabel: 'Litecoin', symbol: 'LTC', name: 'Litecoin', balance: quantityToDecimal(String(litoshis), 8), source: 'litecoin-explorer' }]
 }
 
 async function scanXrpNative(address: string): Promise<DiscoveredAsset[]> {
@@ -302,13 +302,12 @@ async function scanXrpNative(address: string): Promise<DiscoveredAsset[]> {
   const assets: DiscoveredAsset[] = []
   const warnings: string[] = []
   const bitcoin = addresses.bitcoin?.trim()
-  const solana = addresses.solana?.trim()\n  const litecoin = addresses.litecoin?.trim()\n  const xrp = addresses.xrp?.trim()
+  const solana = addresses.solana?.trim()
+  const litecoin = addresses.litecoin?.trim()
+  const xrp = addresses.xrp?.trim()
   if (bitcoin) {
     if (!isBitcoinAddress(bitcoin)) warnings.push('Alamat Bitcoin tidak sah.')
-    else {
-      try { assets.push(...await scanBitcoinNative(bitcoin)) }
-      catch (error) { warnings.push('Bitcoin: ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
-    }
+    else { try { assets.push(...await scanBitcoinNative(bitcoin)) } catch (error) { warnings.push('Bitcoin: ' + (error instanceof Error ? error.message : 'gagal dibaca')) } }
   }
   if (solana) {
     if (!isSolanaAddress(solana)) warnings.push('Alamat Solana tidak sah.')
@@ -316,6 +315,14 @@ async function scanXrpNative(address: string): Promise<DiscoveredAsset[]> {
       try { assets.push(...await scanSolanaNative(solana)); assets.push(...await scanSolanaTokens(solana)) }
       catch (error) { warnings.push('Solana: ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
     }
+  }
+  if (litecoin) {
+    if (!isLitecoinAddress(litecoin)) warnings.push('Alamat Litecoin tidak sah.')
+    else { try { assets.push(...await scanLitecoinNative(litecoin)) } catch (error) { warnings.push('Litecoin: ' + (error instanceof Error ? error.message : 'gagal dibaca')) } }
+  }
+  if (xrp) {
+    if (!isXrpAddress(xrp)) warnings.push('Alamat XRP tidak sah.')
+    else { try { assets.push(...await scanXrpNative(xrp)) } catch (error) { warnings.push('XRP Ledger: ' + (error instanceof Error ? error.message : 'gagal dibaca')) } }
   }
   return { assets, warnings }
 }
