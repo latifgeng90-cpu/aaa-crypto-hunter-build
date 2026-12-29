@@ -1,0 +1,39 @@
+name: AAA CRYPTO HUNTER V4.0 - Build & Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - v4.0-gitlab-migration
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Ambil kod
+        uses: actions/checkout@v4
+      - name: Sediakan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Pasang dependencies
+        run: npm install --no-audit --no-fund
+      - name: Jalankan ujian
+        run: npm test
+      - name: Semak TypeScript dan bina PWA
+        run: npm run build
+      - name: Sahkan output PWA
+        run: test -s dist/index.html
+      - name: Simpan hasil binaan
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAA-CRYPTO-HUNTER-V4.0-PWA
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
