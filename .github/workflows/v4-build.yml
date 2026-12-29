@@ -32,8 +32,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Sediakan Android SDK
-        uses: android-actions/setup-android@v3
       - name: Pasang dependencies
         run: npm install --no-audit --no-fund
       - name: Jalankan ujian
