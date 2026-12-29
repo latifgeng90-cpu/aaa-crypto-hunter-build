@@ -62,3 +62,9 @@ GitLab memerlukan pengesahan identiti akaun sebelum CI jobs boleh dijalankan. AP
 
 ## Read-only EVM asset discovery
 The asset scanner can query native ETH, BNB and AVAX balances plus selected USDT/USDC contracts for a wallet address supplied by its owner. It uses public JSON-RPC endpoints, does not request signing or private keys, and does not enumerate arbitrary third-party wallets. Only positive balances are shown; RPC failures are surfaced as warnings. This is an inventory aid, not proof of ownership or a claim/recovery mechanism.
+
+
+## GitHub migration status
+- Kod aplikasi V4.0 dipindahkan daripada projek GitLab ke branch `v4.0-gitlab-migration`.
+- GitHub Actions workflow `v4-build.yml` menjalankan ujian Vitest dan binaan PWA untuk setiap push pada branch migrasi.
+- Status binaan mesti disahkan melalui GitHub Actions sebelum APK atau PWA dianggap sedia digunakan.
