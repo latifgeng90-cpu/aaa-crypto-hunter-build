@@ -201,7 +201,45 @@ async function scanSolanaNative(address: string): Promise<DiscoveredAsset[]> {
   }]
 }
 
-async function scanBitcoinNative(address: string): Promise<DiscoveredAsset[]> {
+
+async function scanSolanaTokens(address: string): Promise<DiscoveredAsset[]> {
+  const response = await fetch('https://api.mainnet-beta.solana.com', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0', id: 2, method: 'getTokenAccountsByOwner',
+      params: [address, { programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' }, { encoding: 'jsonParsed', commitment: 'confirmed' }]
+    })
+  })
+  if (!response.ok) throw new Error('Solana token RPC HTTP ' + response.status)
+  const payload = await response.json() as {
+    result?: { value?: Array<{ account?: { data?: { parsed?: { info?: {
+      mint?: string
+      tokenAmount?: { amount?: string; decimals?: number; uiAmountString?: string }
+    } } } } }> }
+    error?: { message?: string }
+  }
+  if (payload.error) throw new Error(payload.error.message || 'Solana token RPC gagal')
+  const assets: DiscoveredAsset[] = []
+  for (const row of payload.result?.value ?? []) {
+    const info = row.account?.data?.parsed?.info
+    const amount = info?.tokenAmount
+    const mint = info?.mint
+    if (!mint || !amount || !/^\\d+$/.test(amount.amount ?? '') || !Number.isInteger(amount.decimals) || (amount.decimals as number) < 0 || (amount.decimals as number) > 18) continue
+    if (BigInt(amount.amount) <= 0n) continue
+    assets.push({
+      network: 'solana',
+      networkLabel: 'Solana',
+      symbol: 'SPL',
+      name: 'Token SPL · ' + mint,
+      contractAddress: mint,
+      balance: amount.uiAmountString ?? quantityToDecimal(amount.amount, amount.decimals as number),
+      source: 'solana-rpc'
+    })
+  }
+  return assets
+}
+\nasync function scanBitcoinNative(address: string): Promise<DiscoveredAsset[]> {
   const response = await fetch('https://blockstream.info/api/address/' + encodeURIComponent(address))
   if (!response.ok) throw new Error('Blockstream HTTP ' + response.status)
   const payload = await response.json() as {
@@ -239,7 +277,7 @@ export async function scanOwnedOtherAssets(addresses: { bitcoin?: string; solana
   if (solana) {
     if (!isSolanaAddress(solana)) warnings.push('Alamat Solana tidak sah.')
     else {
-      try { assets.push(...await scanSolanaNative(solana)) }
+      try { assets.push(...await scanSolanaNative(solana)); assets.push(...await scanSolanaTokens(solana)) }
       catch (error) { warnings.push('Solana: ' + (error instanceof Error ? error.message : 'gagal dibaca')) }
     }
   }
