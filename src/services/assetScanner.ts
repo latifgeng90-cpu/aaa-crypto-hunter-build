@@ -225,15 +225,16 @@ async function scanSolanaTokens(address: string): Promise<DiscoveredAsset[]> {
     const info = row.account?.data?.parsed?.info
     const amount = info?.tokenAmount
     const mint = info?.mint
-    if (!mint || !amount || !/^\d+$/.test(amount.amount ?? '') || !Number.isInteger(amount.decimals) || (amount.decimals as number) < 0 || (amount.decimals as number) > 18) continue
-    if (BigInt(amount.amount) <= 0n) continue
+    const rawAmount = amount?.amount
+    if (!mint || !amount || !rawAmount || !/^\d+$/.test(rawAmount) || !Number.isInteger(amount.decimals) || (amount.decimals as number) < 0 || (amount.decimals as number) > 18) continue
+    if (BigInt(rawAmount) <= 0n) continue
     assets.push({
       network: 'solana',
       networkLabel: 'Solana',
       symbol: 'SPL',
       name: 'Token SPL · ' + mint,
       contractAddress: mint,
-      balance: amount.uiAmountString ?? quantityToDecimal(amount.amount, amount.decimals as number),
+      balance: amount.uiAmountString ?? quantityToDecimal(rawAmount, amount.decimals as number),
       source: 'solana-rpc'
     })
   }
