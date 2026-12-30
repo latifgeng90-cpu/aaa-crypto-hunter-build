@@ -1,0 +1,19 @@
+{
+  "name": "AAA CRYPTO HUNTER",
+  "short_name": "AAA HUNTER",
+  "description": "Pemantauan aset dan peluang kripto yang sah.",
+  "lang": "ms-MY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

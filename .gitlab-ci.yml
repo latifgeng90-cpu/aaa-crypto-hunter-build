@@ -1,0 +1,55 @@
+image: node:22-alpine
+
+stages:
+  - validate
+  - test
+  - build
+  - deploy
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+typecheck:
+  stage: validate
+  script:
+    - npm install --cache .npm --prefer-offline
+    - npx tsc -b
+
+unit_tests:
+  stage: test
+  script:
+    - npm install --cache .npm --prefer-offline
+    - npm test
+
+build_pwa:
+  stage: build
+  script:
+    - npm install --cache .npm --prefer-offline
+    - npm run build
+  artifacts:
+    name: "aaa-crypto-hunter-v4-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - dist/
+    expire_in: 14 days
+  only:
+    - main
+    - merge_requests
+
+pages:
+  stage: deploy
+  needs:
+    - job: build_pwa
+      artifacts: true
+  script:
+    - rm -rf public
+    - mkdir -p public
+    - cp -r dist/. public/
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
