@@ -19,7 +19,7 @@ export async function checkOfficialOpportunitySources(): Promise<SourceCheck[]> 
   return Promise.all(trustedSources.map(async source => {
     const checkedAt = new Date().toISOString()
     const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 9000)
+    const timeout = globalThis.setTimeout(() => controller.abort(), 9000)
     try {
       const response = await fetch(source.officialCampaignUrl, {
         method: 'GET',
@@ -58,7 +58,7 @@ export async function checkOfficialOpportunitySources(): Promise<SourceCheck[]> 
           : 'Pelayar menyekat bacaan silang domain atau sumber tidak dapat dicapai.'
       }
     } finally {
-      window.clearTimeout(timeout)
+      globalThis.clearTimeout(timeout)
     }
   }))
 }
