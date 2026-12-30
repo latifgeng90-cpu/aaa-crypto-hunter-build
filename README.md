@@ -34,11 +34,11 @@ Sumber alamat kontrak penerbit:
 ## Modul lain
 - Dashboard dan navigasi asas.
 - Coin Scanner: bacaan harga awam CoinGecko.
-- AUTO RUN setempat: semakan harga setiap 15 minit ketika aplikasi terbuka.
+- AUTO RUN setempat: semakan harga dan ujian capaian direktori peluang rasmi setiap 15 minit ketika aplikasi terbuka (foreground sahaja).
 - Audit log: simpanan setempat pada peranti.
 - Opportunity Guard: semakan domain HTTPS, syarat, tarikh dan petunjuk risiko.
 - Modul Jejak Aset Tidak Dituntut: menjejak airdrop, ganjaran protokol, refund dan pemulihan aset pengguna sendiri; belum membuat pengesanan langsung sehingga sumber/API rasmi disambungkan.
-- Direktori sumber peluang sengaja kosong sehingga domain dan syarat disahkan secara manual.
+- Opportunity Hunter: menguji capaian empat pintu masuk rasmi yang disenaraikan. Bacaan silang domain boleh disekat oleh CORS; status boleh dicapai hanya membuktikan laman memberi respons, bukan kempen aktif, kelayakan, atau ganjaran.
 - Penukaran MYR: maklumat sahaja, tiada transaksi.
 
 ## Bina
@@ -48,16 +48,19 @@ npm run test
 npm run build
 ```
 
-## Sekatan CI
-GitLab memerlukan pengesahan identiti akaun sebelum CI jobs boleh dijalankan. APK Android belum dihasilkan.
+## Batasan yang diketahui
+- Tiada API awam seragam daripada direktori yang disenaraikan untuk mengambil kempen aktif dan mengesahkan kelayakan wallet secara automatik. Aplikasi tidak mereka-reka senarai airdrop atau ganjaran.
+- Semakan laman melalui pelayar boleh gagal kerana CORS, sekatan bot atau perubahan laman. Pengguna masih boleh membuka pautan rasmi untuk semakan manual.
+- AUTO RUN hanya berjalan ketika aplikasi/tab kekal terbuka; tiada tugas latar belakang atau pemantauan awan 24/7.
+- Imbasan aset hanya meliputi rangkaian dan token yang dilaksanakan dalam `assetScanner.ts`; ia bukan pengesan universal semua token.
+- Tiada tuntutan airdrop, mining telefon, cash-out bank atau transaksi automatik.
 
 ## Pelan seterusnya
-1. Ujian pada wallet EVM sebenar dan rangkaian testnet.
-2. Tambah pengendalian rangkaian belum ditambah dalam wallet.
-3. Luaskan liputan stablecoin hanya selepas alamat kontrak rasmi penerbit disahkan.
-4. Adapter pemindahan untuk Bitcoin, Solana dan rangkaian lain.
-5. Pengesahan transaksi dan paparan status receipt.
-6. Penghasilan APK Android dan ujian peranti.
+1. Integrasi API kempen rasmi apabila penyedia menerbitkan endpoint awam yang stabil dan boleh disahkan.
+2. Ujian integrasi wallet EVM sebenar dan rangkaian testnet.
+3. Luaskan pengimbas token/rangkaian dengan indeks dan alamat kontrak rasmi.
+4. Adapter pemindahan tambahan selepas audit rangkaian.
+5. Ujian peranti Android dan semakan keselamatan sebelum keluaran stabil.
 
 
 ## Read-only EVM asset discovery
