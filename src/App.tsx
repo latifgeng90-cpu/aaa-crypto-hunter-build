@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { connectEvmWallet, prepareNativeTransfer, sendNativeTransfer, checkNativeTransferStatus, formatNativeAmount, type TransferQuote } from './services/evmWallet'
 import { scanOwnedEvmAssets, scanOwnedOtherAssets, type DiscoveredAsset } from './services/assetScanner'
 import { trustedSources } from './data/trustedSources'
+import { checkOfficialOpportunitySources, type SourceCheck } from './services/opportunityDiscovery'
 import { connectTokenWallet, prepareTokenTransfer, sendTokenTransfer, readWalletTokenBalances, type TokenQuote, type WalletTokenBalance } from './services/evmToken'
 import {
   Activity, ArrowLeftRight, BadgeCheck,
@@ -59,10 +60,26 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchText, setSearchText] = useState('')
   const [autoRun, setAutoRun] = useState(false)
+  const [sourceChecks, setSourceChecks] = useState<SourceCheck[]>([])
+  const [sourceCheckBusy, setSourceCheckBusy] = useState(false)
+  const [sourceCheckedAt, setSourceCheckedAt] = useState<string | null>(null)
   const [logs, setLogs] = useState<{id:number;time:string;message:string}[]>([])
   const recordActivity = (message: string) => {
     const entry = { id: Date.now(), time: new Date().toLocaleString('ms-MY'), message }
     setLogs(previous => [entry, ...previous].slice(0, 30))
+  }
+
+  const checkOpportunitySources = async () => {
+    setSourceCheckBusy(true)
+    try {
+      const results = await checkOfficialOpportunitySources()
+      setSourceChecks(results)
+      setSourceCheckedAt(new Date().toLocaleString('ms-MY'))
+      const reachable = results.filter(item => item.status === 'REACHABLE').length
+      recordActivity('Semakan direktori peluang selesai: ' + reachable + '/' + results.length + ' laman rasmi boleh dicapai. Tiada kempen dianggap sah secara automatik.')
+    } finally {
+      setSourceCheckBusy(false)
+    }
   }
 
   const loadPrices = async () => {
@@ -114,7 +131,7 @@ export default function App() {
   }, [assetScanAt])
   useEffect(() => {
     if (!autoRun) return
-    const timer = window.setInterval(() => { void loadPrices() }, 15 * 60 * 1000)
+    const timer = window.setInterval(() => { void loadPrices(); void checkOpportunitySources() }, 15 * 60 * 1000)
     return () => window.clearInterval(timer)
   }, [autoRun])
   const filteredCoins = useMemo(() => coins.filter(c => `${c.symbol} ${c.name}`.toLowerCase().includes(searchText.toLowerCase())), [coins, searchText])
@@ -127,7 +144,7 @@ export default function App() {
     recordActivity('Pengguna memulakan MULA CARI & KUMPUL.')
     setPage('aset')
     setNotice('Imbasan dimulakan: harga awam dan aset wallet milik anda sahaja.')
-    await loadPrices()
+    await Promise.all([loadPrices(), checkOpportunitySources()])
     if (savedAddress.trim() || bitcoinAddress.trim() || solanaAddress.trim() || litecoinAddress.trim() || xrpAddress.trim()) {
       await scanOwnedAssets()
     } else {
@@ -186,7 +203,7 @@ export default function App() {
           <section className="panel-grid"><div className="panel"><div className="panel-head"><div><h3>Harga aset utama</h3><p>Data awam dalam MYR · CoinGecko</p></div><button className="text-btn" onClick={() => setPage('scanner')}>Lihat semua <ChevronRight size={15}/></button></div><CoinTable coins={coins.slice(0,5)}/></div><div className="panel"><div className="panel-head"><div><h3>Status AUTO RUN</h3><p>Automasi terkawal</p></div><span className="pill pill-yellow">PEMANTAUAN SAHAJA</span></div><div className="auto-state"><div className="auto-icon"><Gauge size={25}/></div><div><b>Enjin belum diaktifkan</b><p>Versi ini menyediakan imbasan harga manual. Pengumpulan ganjaran automatik belum disambungkan.</p></div></div><div className="progress-line"><span/></div><div className="mini-row"><span>Keselamatan transaksi</span><b className="green-text">Kelulusan manual</b></div></div></section>
           <section className="panel"><div className="panel-head"><div><h3>Aktiviti terkini</h3><p>Rekod aktiviti aplikasi</p></div><span className="pill pill-blue">AUDIT LOG</span></div>{logs.length ? <div className="activity-list">{logs.slice(0,6).map(log => <div className="activity-row" key={log.id}><Clock3 size={15}/><div><b>{log.message}</b><small>{log.time}</small></div></div>)}</div> : <div className="empty-state"><Clock3 size={24}/><b>Belum ada aktiviti</b><span>Aktiviti imbasan dan pengesahan akan direkodkan di sini.</span></div>}</section>
         </>}
-        {page === 'peluang' && <section className="panel"><div className="panel-head"><div><h3>Peluang kripto</h3><p>Direktori sumber rasmi untuk pencarian airdrop, ganjaran, bounty dan program builder.</p></div><span className="pill pill-yellow">KEMPEN BELUM DISAHKAN</span></div><div className="notice"><BadgeCheck size={19}/><div><b>Direktori sumber rasmi tersedia</b><p>Ini ialah pintu masuk carian, bukan senarai kempen aktif. Setiap kempen perlu disemak tarikh, syarat, kos, kelayakan Malaysia dan risiko sebelum dianggap boleh dituntut.</p></div></div><div className="opportunity-types">{['Airdrop','Ganjaran','Bounty','Fork / pemulihan','Staking reward','Refund','Testnet','NFT'].map(x => <div className="type-card" key={x}><Blocks size={20}/><b>{x}</b><small>Termasuk dalam skop pencarian</small></div>)}</div><h3 style={{marginTop:24}}>Direktori rasmi</h3><div className="source-list">{trustedSources.map(source => <div className="type-card" key={source.id}><b>{source.project}</b><small>{source.categories.join(' · ')}</small><p>{source.notes}</p><a href={source.officialCampaignUrl} target="_blank" rel="noreferrer">{source.officialDomain} ↗</a></div>)}</div><p className="muted">Nota: pautan rasmi dibuka untuk semakan. Aplikasi belum membaca atau mengesahkan kempen aktif secara automatik.</p></section>}
+        {page === 'peluang' && <section className="panel"><div className="panel-head"><div><h3>Peluang kripto</h3><p>Direktori sumber rasmi untuk pencarian airdrop, ganjaran, bounty dan program builder.</p></div><span className="pill pill-yellow">KEMPEN BELUM DISAHKAN</span></div><div className="notice"><BadgeCheck size={19}/><div><b>Semakan sumber rasmi secara langsung</b><p>Aplikasi menguji capaian direktori rasmi. Capaian laman bukan bukti kempen aktif, bukan pengesahan kelayakan dan bukan arahan untuk menuntut ganjaran.</p></div></div><div className="inline-form"><button className="primary-btn" onClick={() => void checkOpportunitySources()} disabled={sourceCheckBusy}>{sourceCheckBusy ? 'SEDANG MENYEMAK SUMBER...' : 'SEMAK SUMBER RASMI SEKARANG'}</button>{sourceCheckedAt && <span className="footnote">Semakan: {sourceCheckedAt}</span>}</div>{sourceChecks.length > 0 && <div className="source-list">{sourceChecks.map(item => <div className="type-card" key={item.id}><b>{item.project}</b><span className={item.status === 'REACHABLE' ? 'pill pill-green' : 'pill pill-yellow'}>{item.status === 'REACHABLE' ? 'LAMAN BOLEH DICAPAI' : item.status === 'BLOCKED' ? 'AKSES DISEKAT / GAGAL' : 'RALAT SUMBER'}</span>{item.title && <small>{item.title}</small>}<p>{item.detail}</p><a href={item.url} target="_blank" rel="noreferrer">Buka sumber rasmi ↗</a></div>)}</div>}<div className="opportunity-types">{['Airdrop','Ganjaran','Bounty','Fork / pemulihan','Staking reward','Refund','Testnet','NFT'].map(x => <div className="type-card" key={x}><Blocks size={20}/><b>{x}</b><small>Termasuk dalam skop pencarian</small></div>)}</div><h3 style={{marginTop:24}}>Direktori rasmi</h3><div className="source-list">{trustedSources.map(source => <div className="type-card" key={source.id}><b>{source.project}</b><small>{source.categories.join(' · ')}</small><p>{source.notes}</p><a href={source.officialCampaignUrl} target="_blank" rel="noreferrer">{source.officialDomain} ↗</a></div>)}</div><p className="muted">Nota: pemeriksaan ini mengesahkan capaian laman sahaja. Tiada kempen aktif disenaraikan kerana sumber-sumber ini tidak menyediakan suapan awam seragam yang boleh disahkan tanpa semakan kandungan dan kelayakan.</p></section>}
         {page === 'aset' && <section className="panel">
           <div className="panel-head"><div><h3>Jejak aset tidak dituntut / tersalah tinggal</h3><p>Mengesan peluang pemulihan yang mempunyai asas hak milik dan sumber rasmi.</p></div><span className="pill pill-yellow">SUMBER BELUM DISAMBUNG</span></div>
           <div className="notice"><ShieldCheck size={19}/><div><b>Prinsip pemulihan yang sah</b><p>Kami hanya akan membantu mencari aset yang memang milik pengguna, ganjaran yang layak dituntut, airdrop yang belum luput, pemulangan dana rasmi atau aset yang boleh dipulihkan melalui proses penerbit. Coin yang kelihatan terbiar pada blockchain bukan bermakna ia bebas dimiliki.</p></div></div>
