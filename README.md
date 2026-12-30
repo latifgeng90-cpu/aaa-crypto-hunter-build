@@ -34,7 +34,7 @@ Sumber alamat kontrak penerbit:
 ## Modul lain
 - Dashboard dan navigasi asas.
 - Coin Scanner: bacaan harga awam CoinGecko.
-- AUTO RUN setempat: semakan harga dan ujian capaian direktori peluang rasmi setiap 15 minit ketika aplikasi terbuka (foreground sahaja).
+- AUTO RUN setempat: semakan harga, ujian capaian direktori peluang rasmi dan imbasan baki alamat wallet milik pengguna yang telah disimpan setiap 15 minit ketika aplikasi terbuka (foreground sahaja).
 - Audit log: simpanan setempat pada peranti.
 - Opportunity Guard: semakan domain HTTPS, syarat, tarikh dan petunjuk risiko.
 - Modul Jejak Aset Tidak Dituntut: menjejak airdrop, ganjaran protokol, refund dan pemulihan aset pengguna sendiri; belum membuat pengesanan langsung sehingga sumber/API rasmi disambungkan.
@@ -51,7 +51,7 @@ npm run build
 ## Batasan yang diketahui
 - Tiada API awam seragam daripada direktori yang disenaraikan untuk mengambil kempen aktif dan mengesahkan kelayakan wallet secara automatik. Aplikasi tidak mereka-reka senarai airdrop atau ganjaran.
 - Semakan laman melalui pelayar boleh gagal kerana CORS, sekatan bot atau perubahan laman. Pengguna masih boleh membuka pautan rasmi untuk semakan manual.
-- AUTO RUN hanya berjalan ketika aplikasi/tab kekal terbuka; tiada tugas latar belakang atau pemantauan awan 24/7.
+- AUTO RUN menjalankan semakan harga, capaian direktori rasmi dan imbasan baki wallet sendiri yang telah disimpan setiap 15 minit ketika aplikasi terbuka. Ia tidak berjalan selepas aplikasi ditutup atau digantung Android; tiada pemantauan awan 24/7.
 - Imbasan aset hanya meliputi rangkaian dan token yang dilaksanakan dalam `assetScanner.ts`; ia bukan pengesan universal semua token.
 - Tiada tuntutan airdrop, mining telefon, cash-out bank atau transaksi automatik.
 
