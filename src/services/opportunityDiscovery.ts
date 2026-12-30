@@ -32,7 +32,10 @@ export async function checkOfficialOpportunitySources(): Promise<SourceCheck[]> 
         return { id: source.id, project: source.project, url: source.officialCampaignUrl, status: 'ERROR', title: '', checkedAt, detail: 'Laman rasmi memberi status HTTP ' + response.status + '.' }
       }
       const html = await response.text()
-      const title = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]+>/g, '').trim() ?? ''
+      const titleStart = html.toLowerCase().indexOf('<title')
+      const titleOpenEnd = titleStart >= 0 ? html.indexOf('>', titleStart) : -1
+      const titleClose = titleOpenEnd >= 0 ? html.toLowerCase().indexOf('</title>', titleOpenEnd) : -1
+      const title = titleClose > titleOpenEnd ? html.slice(titleOpenEnd + 1, titleClose).replace(/<[^>]+>/g, '').trim() : ''
       return {
         id: source.id,
         project: source.project,
